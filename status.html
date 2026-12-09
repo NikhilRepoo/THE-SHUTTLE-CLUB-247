@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Registration status · The Shuttle Masters</title>
+<style>body{margin:0;background:#eef3f8;color:#142f48;font:1rem system-ui}main{max-width:36rem;margin:3rem auto;padding:1.5rem;background:white;border-radius:16px}button,a{font:inherit}button{padding:.6rem;cursor:pointer}a{color:#205d8c}</style></head>
+<body><main><h1>Registration status</h1><p role="status">Checking your registration…</p>
+<div id="entry-list"></div><p><button type="button" id="checkout" hidden>Continue to secure payment</button></p>
+<form id="withdraw" hidden>
+<p id="refund-policy"></p>
+<label><input type="checkbox" id="withdraw-agree" required> I confirm the withdrawal and refund terms shown above.</label>
+<p><button type="submit">Withdraw selected categories</button></p>
+</form>
+<p><a id="calendar" hidden rel="noreferrer">Add tournament to Google Calendar</a></p>
+<button type="button" id="refresh">Refresh status</button></main>
+<script>
+const messages={
+  pending:'Registration received. Payment confirmation is pending.',
+  verified:'Payment verified. Your Shuttle Masters registration is confirmed.',
+  rejected:'This registration is marked rejected. Contact the club for help.'
+};
+const statusText=document.querySelector('[role=status]'), calendar=document.querySelector('#calendar');
+const panel=document.querySelector('#entry-list'), form=document.querySelector('#withdraw');
+const id=location.hash.slice(1), agreement=document.querySelector('#withdraw-agree');
+let refundable=false;
+const labels={pending:'Payment not verified',confirmed:'Confirmed',waitlisted:'Paid waitlist',withdrawn:'Withdrawn'};
+function showEntries(result){
+  panel.replaceChildren();
+  form.hidden=true;
+  agreement.checked=false;
+  if(!result.entries?.length)return;
+  refundable=result.refundable;
+  const heading=document.createElement('p');
+  heading.textContent='Original total: ₹'+result.total/100+(result.paidAt?' · Payment verified':' · Payment pending');
+  const list=document.createElement('ul');
+  for(const entry of result.entries){
+    const line=document.createElement('li'), label=document.createElement('label');
+    if(['confirmed','waitlisted'].includes(entry.state)){
+      const checkbox=document.createElement('input');
+      checkbox.type='checkbox';checkbox.name='withdraw';checkbox.value=entry.category;
+      label.append(checkbox);form.hidden=false;
+    }
+    label.append(entry.category+' · ₹'+entry.fee_paise/100+' · '+labels[entry.state]+
+      (entry.position?' #'+entry.position:'')+
+      (entry.state==='withdrawn'?' · Refund ₹'+entry.refund_paise/100+(entry.refund_paise?' ('+entry.refund_status+')':''):''));
+    line.append(label);list.append(line);
+  }
+  panel.append(heading,list);
+  updateRefund();
+}
+function selected(){return [...panel.querySelectorAll(':checked')].map(input=>input.value);}
+function updateRefund(){
+  document.querySelector('#refund-policy').textContent=refundable
+    ? 'Refund: ₹'+selected().length*249+'. Eligible refunds are processed within 4 working days.'
+    : 'The deadline has passed. Your withdrawal is non-refundable (₹0).';
+}
+panel.addEventListener('change',()=>{agreement.checked=false;updateRefund();});
+form.onsubmit=async event=>{
+  event.preventDefault();
+  if(!selected().length){statusText.textContent='Select at least one category to withdraw.';return;}
+  const button=form.querySelector('button');button.disabled=true;
+  try{
+    const response=await fetch('/api/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,selected:selected(),agree:agreement.checked,refundExpected:refundable})});
+    const result=await response.json();
+    await check();statusText.textContent=result.message;
+  }catch{statusText.textContent='Withdrawal could not be submitted. Try again.';}
+  finally{button.disabled=false;}
+};
+const checkoutButton=document.querySelector('#checkout');
+checkoutButton.onclick=async()=>{
+  checkoutButton.disabled=true;
+  try{
+    const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+    const result=await response.json();
+    if(response.ok)location.assign(result.url);
+    else statusText.textContent=result.message;
+  }catch{statusText.textContent='Could not open checkout. Please try again.';}
+  finally{checkoutButton.disabled=false;}
+};
+async function check(){
+  calendar.hidden=true;
+  try{
+    const response=await fetch('/api/registration-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+    const result=await response.json();
+    statusText.textContent=result.entries?.length && result.paidAt?'Payment verified. See each category’s placement below.':messages[result.status] || result.message;
+    showEntries(result);
+    checkoutButton.hidden=!result.checkoutAvailable;
+    if(result.calendar){calendar.href=result.calendar;calendar.hidden=false;}
+  }catch{statusText.textContent='Unable to check status. Try again.';}
+}
+document.querySelector('#refresh').onclick=check;
+check();
+</script></body></html>

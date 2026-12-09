@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registrations · The Shuttle Club 247</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#142f48;font:16px system-ui}header{background:#10263a;color:white;padding:22px 5%;font-weight:800}main{max-width:1120px;margin:auto;padding:24px 5%}h1,h2{margin:0 0 12px}h2{font-size:1.25rem}form,article,.metrics div{background:white;border:1px solid #d3e0ec;border-radius:12px;padding:16px}input,select,button{font:inherit;padding:9px;border:1px solid #879db1;border-radius:7px}button{background:#ffab62;color:#26180f;font-weight:700;cursor:pointer;border-color:#ffab62}.metrics,.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.metrics dd{font-weight:800;font-size:1.55rem;margin:4px 0 0}.details dd{margin:3px 0 8px;overflow-wrap:anywhere}.details dt{font-weight:700}.toolbar,.actions{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.toolbar label,form label{display:grid;gap:4px}.toolbar input{width:100%}.toolbar label:first-child{flex:1;min-width:min(100%,200px)}article{margin-top:12px}.status{font-weight:700}.status[data-status=verified]{color:#176344}form[hidden]{display:none}form{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+
+dialog{width:min(92vw,900px);border:1px solid #d3e0ec;border-radius:14px;padding:16px;color:inherit}dialog::backdrop{background:#10263abf}.preview-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.preview-header h2{margin:0}.preview-header form{padding:0;border:0}.preview-content{margin-top:14px}.preview-content img{display:block;max-width:100%;max-height:70vh;margin:auto;object-fit:contain}.preview-content iframe{display:block;width:100%;height:70vh;border:0}
+</style>
+</head>
+<body>
+<header>The Shuttle Club 247</header>
+<main>
+<h1>Registration dashboard</h1>
+<form id="login"><label>Organizer access key<input type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+<p id="notice" role="status"></p>
+<section id="dashboard" hidden>
+<dl class="metrics" id="summary" aria-label="Registration totals"></dl>
+<div class="toolbar">
+<label>Find a player<input type="search" id="search" placeholder="Name, email, phone or category"></label>
+<label>Payment status<select id="filter"><option value="">All statuses</option><option value="verified">Paid</option><option value="pending">Payment not confirmed</option><option value="rejected">Rejected</option></select></label>
+<button id="refresh" type="button">Refresh</button>
+<button id="logout" type="button">Sign out</button>
+</div>
+<div id="entries"></div>
+</section>
+</main>
+<dialog id="preview" aria-labelledby="preview-title">
+<div class="preview-header"><h2 id="preview-title">Attachment preview</h2><form method="dialog"><button>Close</button></form></div>
+<div class="preview-content"></div>
+</dialog>
+<script>
+const login=document.querySelector('#login'), dashboard=document.querySelector('#dashboard'), notice=document.querySelector('#notice');
+const entries=document.querySelector('#entries'), summary=document.querySelector('#summary');
+const search=document.querySelector('#search'), filter=document.querySelector('#filter');
+const paymentLabels={pending:'Payment not confirmed',verified:'Paid',rejected:'Rejected'};
+const paymentModes={upi_link:'UPI payment button',upi_qr:'UPI QR code',upi_id:'UPI ID entered manually',other:'Other'};
+const preview=document.querySelector('#preview'), previewContent=preview.querySelector('.preview-content');
+let key='', rows=[], previewUrl;
+preview.addEventListener('close',()=>{
+  previewContent.replaceChildren();
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=undefined;
+});
+async function viewAttachment(path,title){
+  const response=await api(path);
+  const blob=await response.blob();
+  if(!['image/jpeg','image/png','application/pdf'].includes(blob.type)) throw Error('Preview unavailable. Use Download to open this attachment.');
+  const media=document.createElement(blob.type==='application/pdf'?'iframe':'img');
+  if(media.tagName==='IFRAME')media.title=title;
+  else media.alt=title;
+  previewUrl=URL.createObjectURL(blob);
+  media.src=previewUrl;
+  preview.querySelector('h2').textContent=title;
+  previewContent.replaceChildren(media);
+  preview.showModal();
+}
+async function api(path,options={}){
+  const response=await fetch('/review/api'+path,{...options,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'}});
+  if(!response.ok)throw Error((await response.json()).message);
+  return response;
+}
+function action(card,label,handler){
+  const button=document.createElement('button');
+  button.textContent=label;
+  button.onclick=async()=>{button.disabled=true;try{await handler();}catch(error){notice.textContent=error.message;}finally{button.disabled=false;}};
+  card.append(button);
+}
+function pair(list,label,value){
+  const term=document.createElement('dt'), detail=document.createElement('dd'), item=document.createElement('div');
+  term.textContent=label;detail.textContent=value;item.append(term,detail);list.append(item);
+}
+async function download(path){
+  const file=await api(path), url=URL.createObjectURL(await file.blob()), link=document.createElement('a');
+  link.href=url;link.download=file.headers.get('Content-Disposition').split('"')[1];link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function render(){
+  const query=search.value.trim().toLowerCase();
+  const matches=rows.filter(row=>(!filter.value || row.status===filter.value) &&
+    [row.player,row.guardian,row.email,row.phone,row.category].some(value=>String(value).toLowerCase().includes(query)));
+  entries.replaceChildren();
+  notice.textContent=matches.length ? matches.length+' entries shown' : 'No matching registrations.';
+  for(const row of matches){
+    const card=document.createElement('article'), title=document.createElement('h2'), status=document.createElement('div');
+    title.textContent=row.player;status.textContent=paymentLabels[row.status];status.dataset.status=row.status;status.className='status';
+    const details=document.createElement('dl');details.className='details';
+    const registered=new Date(row.created_at.replace(' ','T')+'Z').toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+    for(const [label,value] of [['Category',row.category],['Date of birth',row.dob],['Guardian',row.guardian],
+      ['Phone',row.phone],['Email',row.email],['Registered (IST)',registered],['Entry fee',row.total_paise?'₹'+row.total_paise/100:'₹249'],['Gender',row.gender??'Not recorded'],['Payment reference',row.payment_ref??'Not recorded'],['Payment method',paymentModes[row.payment_mode]??'Not reported']])pair(details,label,value);
+    const actions=document.createElement('div');actions.className='actions';
+    const categoryEntries=JSON.parse(row.entries||'[]');
+    for(const entry of categoryEntries){
+      pair(details,entry.category,entry.state + (entry.refund_paise?' · ₹'+entry.refund_paise/100+' refund '+entry.refund_status:''));
+      if(entry.refund_status==='pending') action(actions,'Record refund processed · '+entry.category,async()=>{
+        if(!confirm('Mark this refund processed only after the ₹249 refund has been sent. Continue?'))return;
+        await api('/'+row.id+'/refund-processed',{method:'POST',body:JSON.stringify({category:entry.category})});
+        await load();
+      });
+    }
+    if(row.total_paise && !row.payment_ref && categoryEntries.every(entry=>entry.state==='pending')) action(actions,'Record received payment',async()=>{
+      const reference=prompt('Enter the verified UPI transaction reference from your bank.');
+      if(!reference)return;
+      const amount=prompt('Enter the exact amount received in rupees.');
+      if(!amount)return;
+      await api('/'+row.id+'/confirm-payment',{method:'POST',body:JSON.stringify({reference:reference.trim(),amount:Number(amount)})});
+      await load();
+    });
+    action(actions,'View age proof',()=>viewAttachment('/'+row.id+'/age-proof','Age proof'));
+    action(actions,'Download age proof',()=>download('/'+row.id+'/age-proof'));
+    action(actions,'View payment screenshot',()=>viewAttachment('/'+row.id,'Payment screenshot'));
+    action(actions,'Download payment screenshot',()=>download('/'+row.id));
+    action(actions,'Copy private status link',async()=>{await navigator.clipboard.writeText(location.origin+'/registration-status#'+row.id);notice.textContent='Private status link copied.';});
+    card.append(title,status,details,actions);entries.append(card);
+  }
+}
+async function load(){
+  notice.textContent='Loading registrations…';
+  try{
+    const data=await (await api('')).json();rows=data.rows;
+    const counts=Object.fromEntries(data.totals.map(({status,count})=>[status,count]));
+    summary.replaceChildren();
+    for(const [label,count] of [['Total registrations',data.totals.reduce((total,row)=>total+row.count,0)],
+      ['Paid',counts.verified??0],['Payment not confirmed',counts.pending??0],['Rejected',counts.rejected??0]])pair(summary,label,count);
+    login.reset();login.hidden=true;dashboard.hidden=false;render();
+  }catch(error){notice.textContent=error.message;}
+}
+login.onsubmit=event=>{event.preventDefault();key=login.querySelector('input').value;load();};
+search.oninput=render;filter.onchange=render;
+document.querySelector('#refresh').onclick=load;
+document.querySelector('#logout').onclick=()=>{key='';rows=[];if(preview.open)preview.close();entries.replaceChildren();summary.replaceChildren();dashboard.hidden=true;login.hidden=false;notice.textContent='Signed out.';};
+</script>
+</body>
+</html>
