@@ -1,1 +1,10 @@
-{"type":"module","scripts":{"build":"node build.mjs"}}
+{
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.cjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
