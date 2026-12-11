@@ -1,91 +1,69 @@
 <!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Registration status · The Shuttle Masters</title>
-<style>body{margin:0;background:#eef3f8;color:#142f48;font:1rem system-ui}main{max-width:36rem;margin:3rem auto;padding:1.5rem;background:white;border-radius:16px}button,a{font:inherit}button{padding:.6rem;cursor:pointer}a{color:#205d8c}</style></head>
-<body><main><h1>Registration status</h1><p role="status">Checking your registration…</p>
-<div id="entry-list"></div><p><button type="button" id="checkout" hidden>Continue to secure payment</button></p>
-<form id="withdraw" hidden>
-<p id="refund-policy"></p>
-<label><input type="checkbox" id="withdraw-agree" required> I confirm the withdrawal and refund terms shown above.</label>
-<p><button type="submit">Withdraw selected categories</button></p>
-</form>
-<p><a id="calendar" hidden rel="noreferrer">Add tournament to Google Calendar</a></p>
-<button type="button" id="refresh">Refresh status</button></main>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Family registration · The Shuttle Masters</title>
+<style>
+*{box-sizing:border-box}body{background:#eef3f8;color:#142f48;font:16px system-ui;margin:0}main{max-width:700px;margin:24px auto;padding:24px;background:white;border-radius:14px}label{display:block;margin:12px 0}input,select,button{font:inherit;padding:8px}input,select{max-width:100%}button,.button{display:inline-block;background:#ffab62;color:#26180f;padding:10px 14px;font-weight:750;border:0;border-radius:7px;cursor:pointer;text-decoration:none}button[hidden],a[hidden]{display:none}.qr{position:relative;width:min(100%,250px);aspect-ratio:1;overflow:hidden;border:1px solid #dce7f0}.qr img{position:absolute;width:124.58%;height:auto;left:-11.04%;top:-47.19%}li{margin:.4em 0}
+</style>
+<main><h1>Family registration</h1><p role="status"></p><section id="summary"></section>
+<section id="payment" hidden><h2>Pay by UPI</h2>
+<p>Pool and early rounds are one flat 15-point set. Semi-finals and final are best of three 15-point sets.</p>
+<label><input type="checkbox" id="checkout-terms"> I understand that confirmed entries are non-refundable (₹0).</label><p id="demo-note" hidden>This private demo uses sample payments. Do not transfer money while testing.</p>
+<button id="pay-app" type="button">Pay with UPI</button><p id="checkout-upi-id" hidden>UPI ID: <strong>sachin-gawade@ptyes</strong></p>
+<details id="checkout-qr" hidden><summary>View UPI QR code</summary><div class="qr"><img src="/images/upi-qr.webp" width="1196" height="1536" alt="Organizer UPI QR code"></div></details>
+<h2>Submit payment for verification</h2>
+<form>
+<label>Payment method <select name="method" required><option value="">Choose method</option><option value="upi_app">Pay with UPI button</option><option value="upi_qr">Scanned UPI QR</option></select></label>
+<label>UTR or transaction reference <input name="utr" required maxlength="30"></label>
+<label>Payment screenshot <input name="proof" type="file" accept="image/jpeg,image/png,application/pdf"></label>
+<p>Screenshot required for QR payments.</p><button>Submit payment proof</button>
+</form></section>
+<p><a id="calendar" class="button" hidden rel="noreferrer">Add tournament to Google Calendar</a></p><button id="refresh">Refresh status</button></main>
 <script>
-const messages={
-  pending:'Registration received. Payment confirmation is pending.',
-  verified:'Payment verified. Your Shuttle Masters registration is confirmed.',
-  rejected:'This registration is marked rejected. Contact the club for help.'
-};
-const statusText=document.querySelector('[role=status]'), calendar=document.querySelector('#calendar');
-const panel=document.querySelector('#entry-list'), form=document.querySelector('#withdraw');
-const id=location.hash.slice(1), agreement=document.querySelector('#withdraw-agree');
-let refundable=false;
-const labels={pending:'Payment not verified',confirmed:'Confirmed',waitlisted:'Paid waitlist',withdrawn:'Withdrawn'};
-function showEntries(result){
-  panel.replaceChildren();
-  form.hidden=true;
-  agreement.checked=false;
-  if(!result.entries?.length)return;
-  refundable=result.refundable;
-  const heading=document.createElement('p');
-  heading.textContent='Original total: ₹'+result.total/100+(result.paidAt?' · Payment verified':' · Payment pending');
-  const list=document.createElement('ul');
-  for(const entry of result.entries){
-    const line=document.createElement('li'), label=document.createElement('label');
-    if(['confirmed','waitlisted'].includes(entry.state)){
-      const checkbox=document.createElement('input');
-      checkbox.type='checkbox';checkbox.name='withdraw';checkbox.value=entry.category;
-      label.append(checkbox);form.hidden=false;
-    }
-    label.append(entry.category+' · ₹'+entry.fee_paise/100+' · '+labels[entry.state]+
-      (entry.position?' #'+entry.position:'')+
-      (entry.state==='withdrawn'?' · Refund ₹'+entry.refund_paise/100+(entry.refund_paise?' ('+entry.refund_status+')':''):''));
-    line.append(label);list.append(line);
+const demo={{DEMO_MODE}};let paymentTotal=0;
+const id=location.hash.slice(1), statusText=document.querySelector('[role=status]'), summary=document.querySelector('#summary');
+const payment=document.querySelector('#payment'), form=document.querySelector('form'), calendar=document.querySelector('#calendar');
+async function request(path, data){
+ const isForm=data instanceof FormData;
+ const response=await fetch('/api/family/'+path,{method:'POST',headers:isForm?{}:{'Content-Type':'application/json'},body:isForm?data:JSON.stringify(data)});
+ const result=await response.json();if(!response.ok)throw Error(result.message);return result;
+}
+function line(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
+async function load(){
+ try{
+  const {family,players}=await request('status',{id});
+  paymentTotal=family.total;
+  statusText.textContent=family.paid_at?'Paid via UPI · '+family.approved_utr:family.claimed_utr?'Payment pending organizer approval · '+family.claimed_utr:'Awaiting UPI payment';
+  summary.replaceChildren(line('p','Family reference: '+id),line('p','Family total: ₹'+family.total),line('p','Confirmed entries are non-refundable (₹0).'));
+  for(const player of players){
+    const list=document.createElement('ul');
+    for(const entry of player.entries)list.append(line('li',entry.category+' · ₹'+entry.fee+' · '+({pending:'Awaiting verification',confirmed:'Confirmed',waitlisted:'Paid waitlist',withdrawn:'Withdrawn'}[entry.state])+(entry.state==='withdrawn'?' · Refund ₹0':'')));
+    summary.append(line('h2',player.name),list);
   }
-  panel.append(heading,list);
-  updateRefund();
+  payment.hidden=!!(family.paid_at||family.claimed_utr);
+  calendar.hidden=!players.some(player=>player.entries.some(entry=>entry.state==='confirmed'));
+  calendar.href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'The Shuttle Masters',dates:'20270110T030000Z/20270110T113000Z',ctz:'Asia/Kolkata',location:'Pune',details:'Report at 8:30 AM IST. Matches run 9:00 AM–5:00 PM.'});
+ }catch(error){statusText.textContent=error.message;}
 }
-function selected(){return [...panel.querySelectorAll(':checked')].map(input=>input.value);}
-function updateRefund(){
-  document.querySelector('#refund-policy').textContent=refundable
-    ? 'Refund: ₹'+selected().length*249+'. Eligible refunds are processed within 4 working days.'
-    : 'The deadline has passed. Your withdrawal is non-refundable (₹0).';
-}
-panel.addEventListener('change',()=>{agreement.checked=false;updateRefund();});
+document.querySelector('#demo-note').hidden=!demo;
+const payApp=document.querySelector('#pay-app');
+const checkoutTerms=document.querySelector('#checkout-terms'),qr=document.querySelector('#checkout-qr');
+checkoutTerms.onchange=()=>{payApp.disabled=!checkoutTerms.checked;qr.hidden=!checkoutTerms.checked;document.querySelector('#checkout-upi-id').hidden=!checkoutTerms.checked;if(!checkoutTerms.checked)qr.open=false;};
+if(demo)payApp.textContent='Record demo UPI click';
+payApp.onclick=()=>{
+ if(!checkoutTerms.checked)return;
+ form.elements.method.value='upi_app';
+ if(demo){
+   request('open',{id}).then(()=>{statusText.textContent='Demo UPI click recorded. Enter a sample UTR.';}).catch(error=>{statusText.textContent=error.message;});
+   return;
+ }
+ fetch('/api/family/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
+ location.href='upi://pay?'+new URLSearchParams({pa:'sachin-gawade@ptyes',pn:'Sachin Suresh Gawade',am:paymentTotal.toFixed(2),cu:'INR',tn:'Shuttle Masters family registration'});
+};
 form.onsubmit=async event=>{
-  event.preventDefault();
-  if(!selected().length){statusText.textContent='Select at least one category to withdraw.';return;}
-  const button=form.querySelector('button');button.disabled=true;
-  try{
-    const response=await fetch('/api/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,selected:selected(),agree:agreement.checked,refundExpected:refundable})});
-    const result=await response.json();
-    await check();statusText.textContent=result.message;
-  }catch{statusText.textContent='Withdrawal could not be submitted. Try again.';}
-  finally{button.disabled=false;}
+ event.preventDefault();
+ if(!checkoutTerms.checked){statusText.textContent='Acknowledge the confirmed-entry no-refund policy.';return;}
+ const body=new FormData(form);body.set('id',id);body.set('confirmedTerms','on');
+ try{await request('claim',body);await load();}catch(error){statusText.textContent=error.message;}
 };
-const checkoutButton=document.querySelector('#checkout');
-checkoutButton.onclick=async()=>{
-  checkoutButton.disabled=true;
-  try{
-    const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
-    const result=await response.json();
-    if(response.ok)location.assign(result.url);
-    else statusText.textContent=result.message;
-  }catch{statusText.textContent='Could not open checkout. Please try again.';}
-  finally{checkoutButton.disabled=false;}
-};
-async function check(){
-  calendar.hidden=true;
-  try{
-    const response=await fetch('/api/registration-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
-    const result=await response.json();
-    statusText.textContent=result.entries?.length && result.paidAt?'Payment verified. See each category’s placement below.':messages[result.status] || result.message;
-    showEntries(result);
-    checkoutButton.hidden=!result.checkoutAvailable;
-    if(result.calendar){calendar.href=result.calendar;calendar.hidden=false;}
-  }catch{statusText.textContent='Unable to check status. Try again.';}
-}
-document.querySelector('#refresh').onclick=check;
-check();
-</script></body></html>
+document.querySelector('#refresh').onclick=load;load();
+</script></html>

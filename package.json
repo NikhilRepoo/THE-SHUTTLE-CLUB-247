@@ -4,6 +4,9 @@
     "build": "node build.mjs",
     "start": "node server.cjs"
   },
+  "dependencies": {
+    "brackets-viewer": "1.9.1"
+  },
   "engines": {
     "node": ">=24"
   }

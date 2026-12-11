@@ -1,135 +1,263 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Registrations · The Shuttle Club 247</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Organizer dashboard · The Shuttle Club 247</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#142f48;font:16px system-ui}header{background:#10263a;color:white;padding:22px 5%;font-weight:800}main{max-width:1120px;margin:auto;padding:24px 5%}h1,h2{margin:0 0 12px}h2{font-size:1.25rem}form,article,.metrics div{background:white;border:1px solid #d3e0ec;border-radius:12px;padding:16px}input,select,button{font:inherit;padding:9px;border:1px solid #879db1;border-radius:7px}button{background:#ffab62;color:#26180f;font-weight:700;cursor:pointer;border-color:#ffab62}.metrics,.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.metrics dd{font-weight:800;font-size:1.55rem;margin:4px 0 0}.details dd{margin:3px 0 8px;overflow-wrap:anywhere}.details dt{font-weight:700}.toolbar,.actions{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.toolbar label,form label{display:grid;gap:4px}.toolbar input{width:100%}.toolbar label:first-child{flex:1;min-width:min(100%,200px)}article{margin-top:12px}.status{font-weight:700}.status[data-status=verified]{color:#176344}form[hidden]{display:none}form{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
-
-dialog{width:min(92vw,900px);border:1px solid #d3e0ec;border-radius:14px;padding:16px;color:inherit}dialog::backdrop{background:#10263abf}.preview-header{display:flex;justify-content:space-between;align-items:center;gap:12px}.preview-header h2{margin:0}.preview-header form{padding:0;border:0}.preview-content{margin-top:14px}.preview-content img{display:block;max-width:100%;max-height:70vh;margin:auto;object-fit:contain}.preview-content iframe{display:block;width:100%;height:70vh;border:0}
-</style>
-</head>
-<body>
+*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#142f48;font:16px system-ui}header{padding:19px 5%;background:#10263a;color:white;font-weight:800}main{max-width:1180px;margin:auto;padding:22px 4%}h1{margin-top:0}form,article,.metric,details.family{background:white;border:1px solid #d4e1ec;border-radius:12px;padding:15px;margin-bottom:12px}label{display:block}form label{margin-bottom:12px}input,select,button{font:inherit;padding:9px;border-radius:7px;border:1px solid #9bb0c3}input,select{max-width:100%}button{background:#ffab62;color:#24170e;font-weight:750;border:none;cursor:pointer}button.secondary{background:#dfeaf4;color:#142f48}.toolbar,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}.metric strong{display:block;font-size:1.45rem}summary{cursor:pointer;font-weight:750}.muted{color:#465f75}.tag{display:inline-block;padding:3px 7px;background:#e7f0f9;border-radius:5px}.player{padding:10px 0;border-top:1px solid #dce7ef}.player h3{margin:.4em 0}.list{padding-left:22px}.list li{margin:7px 0}dialog{width:min(90vw,800px);border:0;border-radius:12px}dialog::backdrop{background:#122b43bb}dialog img{max-width:100%;max-height:70vh;display:block;margin:auto}dialog iframe{width:100%;height:69vh;border:0}.event{padding:8px;border-bottom:1px solid #dce7ef}
+.fixture{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.fixture p{margin:.35rem 0}.score-box{width:65px}.score-games{display:grid;gap:8px} .score-games label{display:flex;gap:8px;align-items:center}.group-rows{width:100%;border-collapse:collapse}.group-rows td,.group-rows th{text-align:left;padding:5px;border-bottom:1px solid #e6eef5}@media(max-width:500px){.fixture{grid-template-columns:1fr}}.bracket-scroll{overflow-x:auto}.brackets-viewer{min-width:335px}</style>
 <header>The Shuttle Club 247</header>
-<main>
-<h1>Registration dashboard</h1>
-<form id="login"><label>Organizer access key<input type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
-<p id="notice" role="status"></p>
+<main><h1>Organizer dashboard</h1><p id="notice" role="status"></p>
+<form id="login"><h2>Organizer sign-in</h2><label>Email address <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
 <section id="dashboard" hidden>
-<dl class="metrics" id="summary" aria-label="Registration totals"></dl>
-<div class="toolbar">
-<label>Find a player<input type="search" id="search" placeholder="Name, email, phone or category"></label>
-<label>Payment status<select id="filter"><option value="">All statuses</option><option value="verified">Paid</option><option value="pending">Payment not confirmed</option><option value="rejected">Rejected</option></select></label>
-<button id="refresh" type="button">Refresh</button>
-<button id="logout" type="button">Sign out</button>
-</div>
-<div id="entries"></div>
+<div id="metrics" class="cards"></div>
+<div class="toolbar"><button id="family-tab">Families &amp; payments</button><button id="category-tab" class="secondary">Category roster</button><button id="planner-tab" class="secondary">Tournament planner</button><button id="event-tab" class="secondary">Notifications</button><button id="refresh" class="secondary">Refresh</button><button id="logout" class="secondary">Sign out</button></div>
+<section id="family-view"><h2>Families &amp; payments</h2><div class="toolbar"><label>Find family or player <input id="search" type="search" placeholder="Name, reference or UTR"></label><label>Payment <select id="filter"><option value="">All</option><option value="review">Pending approval</option><option value="paid">Paid</option><option value="unpaid">Awaiting payment</option></select></label></div><div id="families"></div></section>
+<section id="category-view" hidden><h2>Category roster</h2><div class="toolbar"><label>Category <select id="category"></select></label><button id="export">Download category CSV</button></div><div id="roster"></div></section>
+<section id="planner-view" hidden>
+<h2>Tournament planner</h2>
+<div class="toolbar"><label>Category <select id="draw-category"></select></label><button id="shuffle-draw">Shuffle draw</button><button id="lock-draw" class="secondary">Lock draw</button></div>
+<p id="draw-status" role="status"></p>
+<p>Pool games are one flat game to 15. Semifinals and finals are best of three games, first to 15 in each game. Standings rank by wins, point difference, points scored, then original draw order.</p>
+<div id="draw-standings" class="cards"></div>
+<article id="playoff-panel" hidden><h3>Playoff bracket</h3><p id="playoff-note" class="muted"></p><div class="bracket-scroll"><div id="playoff-bracket" class="brackets-viewer"></div></div></article>
+<div class="toolbar"><label>Show matches <select id="match-filter"><option value="">All</option><option value="open">To play</option><option value="played">Played</option><option value="playoff">Semifinals and final</option></select></label></div>
+<div id="draw-matches"></div>
 </section>
-</main>
-<dialog id="preview" aria-labelledby="preview-title">
-<div class="preview-header"><h2 id="preview-title">Attachment preview</h2><form method="dialog"><button>Close</button></form></div>
-<div class="preview-content"></div>
-</dialog>
+<section id="event-view" hidden><h2>Notification queue</h2><p>Demo previews only. No messages or invitations are sent. Organizer WhatsApp recipient: +91 86684 78580.</p><div id="events"></div></section>
+</section></main>
+<dialog id="score-dialog"><form id="score-form"><h2>Record match score</h2><p id="score-players"></p><div id="score-games" class="score-games"></div><p id="score-error" role="status"></p><button>Save result</button> <button id="cancel-score" type="button" class="secondary">Cancel</button></form></dialog>
+<dialog id="proof-dialog"><form method="dialog"><button>Close preview</button></form><div id="proof-preview"></div></dialog>
 <script>
-const login=document.querySelector('#login'), dashboard=document.querySelector('#dashboard'), notice=document.querySelector('#notice');
-const entries=document.querySelector('#entries'), summary=document.querySelector('#summary');
-const search=document.querySelector('#search'), filter=document.querySelector('#filter');
-const paymentLabels={pending:'Payment not confirmed',verified:'Paid',rejected:'Rejected'};
-const paymentModes={upi_link:'UPI payment button',upi_qr:'UPI QR code',upi_id:'UPI ID entered manually',other:'Other'};
-const preview=document.querySelector('#preview'), previewContent=preview.querySelector('.preview-content');
-let key='', rows=[], previewUrl;
-preview.addEventListener('close',()=>{
-  previewContent.replaceChildren();
-  if(previewUrl)URL.revokeObjectURL(previewUrl);
-  previewUrl=undefined;
-});
-async function viewAttachment(path,title){
-  const response=await api(path);
-  const blob=await response.blob();
-  if(!['image/jpeg','image/png','application/pdf'].includes(blob.type)) throw Error('Preview unavailable. Use Download to open this attachment.');
-  const media=document.createElement(blob.type==='application/pdf'?'iframe':'img');
-  if(media.tagName==='IFRAME')media.title=title;
-  else media.alt=title;
-  previewUrl=URL.createObjectURL(blob);
-  media.src=previewUrl;
-  preview.querySelector('h2').textContent=title;
-  previewContent.replaceChildren(media);
-  preview.showModal();
+const $=id=>document.getElementById(id);
+const notice=$('notice'),login=$('login'),dashboard=$('dashboard');
+let data, previewUrl;
+function node(tag,value,className){const element=document.createElement(tag);element.textContent=value;if(className)element.className=className;return element;}
+function action(container,label,handler){
+ const button=node('button',label,'secondary');button.type='button';
+ button.onclick=async()=>{button.disabled=true;try{await handler();}catch(error){notice.textContent=error.message;}finally{button.disabled=false;}};
+ container.append(button);return button;
 }
-async function api(path,options={}){
-  const response=await fetch('/review/api'+path,{...options,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'}});
-  if(!response.ok)throw Error((await response.json()).message);
-  return response;
+async function api(path,payload){
+ const response=await fetch('/api/organizer/'+path,payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ if(!response.ok)throw Error((await response.json()).message);return response;
 }
-function action(card,label,handler){
-  const button=document.createElement('button');
-  button.textContent=label;
-  button.onclick=async()=>{button.disabled=true;try{await handler();}catch(error){notice.textContent=error.message;}finally{button.disabled=false;}};
-  card.append(button);
+const payStatus=family=>family.paid_at?'paid':family.claimed_utr?'review':'unpaid';
+const payLabel={paid:'Paid via UPI',review:'Pending approval',unpaid:'Awaiting payment'};
+const stateLabel={pending:'Payment pending',confirmed:'Confirmed',waitlisted:'Paid waitlist',withdrawn:'Withdrawn'};
+function download(url,name){const link=document.createElement('a');link.href=url;link.download=name;link.click();}
+async function showProof(path,view){
+ const response=await api(path),blob=await response.blob(),url=URL.createObjectURL(blob);
+ if(!view){download(url,response.headers.get('Content-Disposition')?.split('"')[1]||'proof');setTimeout(()=>URL.revokeObjectURL(url),30000);return;}
+ previewUrl=url;
+ const media=document.createElement(blob.type==='application/pdf'?'iframe':'img');
+ media.title='Attachment preview';media.alt='Attachment preview';media.src=url;
+ $('proof-preview').replaceChildren(media);$('proof-dialog').showModal();
 }
-function pair(list,label,value){
-  const term=document.createElement('dt'), detail=document.createElement('dd'), item=document.createElement('div');
-  term.textContent=label;detail.textContent=value;item.append(term,detail);list.append(item);
+$('proof-dialog').onclose=()=>{$('proof-preview').replaceChildren();if(previewUrl)URL.revokeObjectURL(previewUrl);};
+function attachments(container,type,id,title){
+ action(container,'View '+title,()=>showProof('attachment/'+type+'/'+id,true));
+ action(container,'Download '+title,()=>showProof('attachment/'+type+'/'+id,false));
 }
-async function download(path){
-  const file=await api(path), url=URL.createObjectURL(await file.blob()), link=document.createElement('a');
-  link.href=url;link.download=file.headers.get('Content-Disposition').split('"')[1];link.click();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+function renderFamilies(){
+ const target=$('families'), search=$('search').value.trim().toLowerCase(),filter=$('filter').value;
+ target.replaceChildren();
+ const families=[...data.families].sort((a,b)=>Number(payStatus(b)==='review')-Number(payStatus(a)==='review'));
+ for(const family of families){
+  const status=payStatus(family), children=data.players.filter(player=>player.family_id===family.id);
+  if(filter&&status!==filter)continue;
+  if(search&&![family.guardian,family.phone,family.email,family.id,family.claimed_utr,...children.map(p=>p.name)].some(x=>String(x??'').toLowerCase().includes(search)))continue;
+  const detail=node('details','','family');
+  detail.append(node('summary',family.guardian+' · '+children.length+' player(s) · ₹'+family.total+' · '+payLabel[status]));
+  const flags=data.families.filter(item=>family.claimed_utr&&item.claimed_utr===family.claimed_utr).length;
+  detail.append(node('p',family.email+' · '+family.phone),node('p','Reference: '+family.id),
+    node('p','Payment: '+({upi_app:'UPI button',upi_qr:'UPI QR'}[family.method]??'Not reported')+
+    ' · UTR: '+(family.claimed_utr??'Not reported')+(family.opened_at?' · UPI button recorded':'')+(flags>1?' · Duplicate UTR, verify carefully':'')));
+  if(family.paid_at)detail.append(node('p','Approved at '+new Date(family.paid_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'));
+  const actions=node('div','','actions');
+  if(family.claimed_utr)attachments(actions,'payment',family.id,'payment proof');
+  if(status==='review')action(actions,'Approve payment',async()=>{
+    const received=prompt('Confirm the exact amount credited in the bank for UTR '+family.claimed_utr+'.');
+    if(received===null)return;
+    await api('approve',{id:family.id,reviewed:true,amount:Number(received)});await load();
+  });
+  detail.append(actions);
+  for(const player of children){
+    const block=node('div','','player'), list=node('ul','','list'), childActions=node('div','','actions');
+    block.append(node('h3',player.name),node('p',player.dob+' · '+player.gender+(player.checked_in_at?' · Checked in':''),'muted'));
+    const entries=data.entries.filter(entry=>entry.player_id===player.id);
+    for(const entry of entries)list.append(node('li',entry.category+' · ₹'+entry.fee+' · '+stateLabel[entry.state]));
+    attachments(childActions,'age',player.id,'age proof');
+    if(entries.some(entry=>entry.state==='confirmed')&&!player.checked_in_at)
+      action(childActions,'Check in player',async()=>{await api('check-in',{id:player.id});await load();});
+    block.append(list,childActions);detail.append(block);
+  }
+  target.append(detail);
+ }
+ if(!target.children.length)target.append(node('p','No matching families.'));
+}
+function rosterRows(){return data.entries.filter(entry=>entry.category===$('category').value).map(entry=>({...entry,player:data.players.find(p=>p.id===entry.player_id)}));}
+function renderRoster(){
+ const rows=rosterRows(), category=$('category').value;
+ const previous=data.legacy.find(x=>x.category===category)?.count??0;
+ const count=state=>rows.filter(row=>row.state===state).length;
+ $('roster').replaceChildren(node('p',(count('confirmed')+previous)+'/16 confirmed · '+count('waitlisted')+' paid waitlist · '+count('pending')+' pending'));
+ for(const row of rows){
+  const article=node('article','');
+  article.append(node('strong',row.player.name),node('p',stateLabel[row.state]+(row.player.checked_in_at?' · Checked in':'')));
+  if(row.state==='confirmed')action(article,'Release confirmed spot',async()=>{
+    if(!confirm('Withdraw this confirmed entry with a ₹0 refund? The first paid waitlist entry will be promoted if one exists.'))return;
+    await api('release',{id:row.player_id,category,noRefund:true});await load();
+  });
+  $('roster').append(article);
+ }
+}
+function renderEvents(){
+ const title={confirmed_withdrawal:'Confirmed entry withdrawn · Refund ₹0',registration_summary:'Parent registration summary · email + WhatsApp',organizer_payment_review:'Organizer WhatsApp · payment review',family_receipt:'Parent payment receipt · email + WhatsApp',calendar_invite:'Parent calendar invitation',organizer_category_full:'Organizer WhatsApp · category full',organizer_promoted:'Organizer WhatsApp · waitlist promoted',parent_promoted:'Parent email + WhatsApp · confirmed from waitlist'};
+ $('events').replaceChildren(...data.events.map(event=>{
+  const family=data.families.find(f=>f.id===event.family_id);
+  const names=data.players.filter(p=>p.family_id===event.family_id).map(p=>p.name).join(', ');
+  return node('div',(title[event.kind]??event.kind)+' · '+(family?.guardian??'')+' · '+names+' · ₹'+(family?.total??0)+(event.category?' · '+event.category:''),'event');
+ }));
 }
 function render(){
-  const query=search.value.trim().toLowerCase();
-  const matches=rows.filter(row=>(!filter.value || row.status===filter.value) &&
-    [row.player,row.guardian,row.email,row.phone,row.category].some(value=>String(value).toLowerCase().includes(query)));
-  entries.replaceChildren();
-  notice.textContent=matches.length ? matches.length+' entries shown' : 'No matching registrations.';
-  for(const row of matches){
-    const card=document.createElement('article'), title=document.createElement('h2'), status=document.createElement('div');
-    title.textContent=row.player;status.textContent=paymentLabels[row.status];status.dataset.status=row.status;status.className='status';
-    const details=document.createElement('dl');details.className='details';
-    const registered=new Date(row.created_at.replace(' ','T')+'Z').toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
-    for(const [label,value] of [['Category',row.category],['Date of birth',row.dob],['Guardian',row.guardian],
-      ['Phone',row.phone],['Email',row.email],['Registered (IST)',registered],['Entry fee',row.total_paise?'₹'+row.total_paise/100:'₹249'],['Gender',row.gender??'Not recorded'],['Payment reference',row.payment_ref??'Not recorded'],['Payment method',paymentModes[row.payment_mode]??'Not reported']])pair(details,label,value);
-    const actions=document.createElement('div');actions.className='actions';
-    const categoryEntries=JSON.parse(row.entries||'[]');
-    for(const entry of categoryEntries){
-      pair(details,entry.category,entry.state + (entry.refund_paise?' · ₹'+entry.refund_paise/100+' refund '+entry.refund_status:''));
-      if(entry.refund_status==='pending') action(actions,'Record refund processed · '+entry.category,async()=>{
-        if(!confirm('Mark this refund processed only after the ₹249 refund has been sent. Continue?'))return;
-        await api('/'+row.id+'/refund-processed',{method:'POST',body:JSON.stringify({category:entry.category})});
-        await load();
-      });
-    }
-    if(row.total_paise && !row.payment_ref && categoryEntries.every(entry=>entry.state==='pending')) action(actions,'Record received payment',async()=>{
-      const reference=prompt('Enter the verified UPI transaction reference from your bank.');
-      if(!reference)return;
-      const amount=prompt('Enter the exact amount received in rupees.');
-      if(!amount)return;
-      await api('/'+row.id+'/confirm-payment',{method:'POST',body:JSON.stringify({reference:reference.trim(),amount:Number(amount)})});
-      await load();
-    });
-    action(actions,'View age proof',()=>viewAttachment('/'+row.id+'/age-proof','Age proof'));
-    action(actions,'Download age proof',()=>download('/'+row.id+'/age-proof'));
-    action(actions,'View payment screenshot',()=>viewAttachment('/'+row.id,'Payment screenshot'));
-    action(actions,'Download payment screenshot',()=>download('/'+row.id));
-    action(actions,'Copy private status link',async()=>{await navigator.clipboard.writeText(location.origin+'/registration-status#'+row.id);notice.textContent='Private status link copied.';});
-    card.append(title,status,details,actions);entries.append(card);
-  }
+ const counts=[
+ ['Families',data.families.length],['Players',data.players.length],['Category entries',data.entries.length],
+ ['Confirmed',data.entries.filter(e=>e.state==='confirmed').length],['Paid waitlist',data.entries.filter(e=>e.state==='waitlisted').length],
+ ['Pending payments',data.families.filter(f=>!f.paid_at).length],['Checked in',data.players.filter(p=>p.checked_in_at).length]];
+ $('metrics').replaceChildren(...counts.map(([label,value])=>{const card=node('div',label,'metric');card.append(node('strong',String(value)));return card;}));
+ const drawCurrent=$('draw-category').value;
+ $('draw-category').replaceChildren(...data.categories.map(c=>new Option(c,c)));
+ if(data.categories.includes(drawCurrent))$('draw-category').value=drawCurrent;
+ const current=$('category').value;
+ $('category').replaceChildren(...data.categories.map(c=>new Option(c,c)));
+ if(data.categories.includes(current))$('category').value=current;
+ renderFamilies();renderRoster();renderEvents();
 }
 async function load(){
-  notice.textContent='Loading registrations…';
-  try{
-    const data=await (await api('')).json();rows=data.rows;
-    const counts=Object.fromEntries(data.totals.map(({status,count})=>[status,count]));
-    summary.replaceChildren();
-    for(const [label,count] of [['Total registrations',data.totals.reduce((total,row)=>total+row.count,0)],
-      ['Paid',counts.verified??0],['Payment not confirmed',counts.pending??0],['Rejected',counts.rejected??0]])pair(summary,label,count);
-    login.reset();login.hidden=true;dashboard.hidden=false;render();
-  }catch(error){notice.textContent=error.message;}
+ const response=await api('overview');data=await response.json();login.hidden=true;dashboard.hidden=false;notice.textContent='';render();
 }
-login.onsubmit=event=>{event.preventDefault();key=login.querySelector('input').value;load();};
-search.oninput=render;filter.onchange=render;
-document.querySelector('#refresh').onclick=load;
-document.querySelector('#logout').onclick=()=>{key='';rows=[];if(preview.open)preview.close();entries.replaceChildren();summary.replaceChildren();dashboard.hidden=true;login.hidden=false;notice.textContent='Signed out.';};
-</script>
-</body>
-</html>
+login.onsubmit=async event=>{event.preventDefault();try{await api('login',{email:login.elements.email.value,password:login.elements.password.value});login.reset();await load();}catch(error){notice.textContent=error.message;}};
+function tab(name){
+ for(const item of ['family','category','planner','event']){$(item+'-view').hidden=item!==name;$(item+'-tab').className=item===name?'':'secondary';}
+ if(name==='planner')loadDraw();
+}
+for(const item of ['family','category','planner','event'])$(item+'-tab').onclick=()=>tab(item);
+$('search').oninput=renderFamilies;$('filter').onchange=renderFamilies;$('category').onchange=renderRoster;
+$('refresh').onclick=()=>load().catch(error=>notice.textContent=error.message);
+$('logout').onclick=async()=>{await api('logout',{});data=null;dashboard.hidden=true;login.hidden=false;};
+$('export').onclick=()=>{
+ const escape=value=>'"'+String(value).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const rows=[['Player','Category','Status','Checked in'],...rosterRows().map(row=>[row.player.name,row.category,stateLabel[row.state],row.player.checked_in_at?'Yes':'No'])];
+ const url=URL.createObjectURL(new Blob([rows.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ download(url,'shuttle-category.csv');setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+let draw, scoringMatch;
+const drawStatus=$('draw-status'), drawCategory=$('draw-category');
+const nameOf=id=>draw?.plan?.groups.flatMap(group=>group.players).find(player=>player.id===id)?.name??'TBD';
+const signed=value=>(value>0?'+':'')+value;
+function renderDraw(){
+ const plan=draw.plan, roster=draw.roster;
+ $('shuffle-draw').disabled=!!plan?.locked||roster.length<2||roster.length>16;
+ $('lock-draw').disabled=!plan||plan.locked;
+ drawStatus.textContent=roster.length+' confirmed player(s) · '+(!plan?'No draw yet':plan.champion?'Champion: '+nameOf(plan.champion):plan.locked?'Draw locked':'Draft draw');
+ $('draw-standings').replaceChildren();
+ for(const group of draw.standings){
+  const card=node('article','');card.append(node('h3','Group '+group.name));
+  const table=node('table','','group-rows');
+  const fields=[['Player','P','W','Diff'],...group.rows.map(row=>[row.name,row.played,row.wins,signed(row.pointsFor-row.pointsAgainst)])];
+  for(const [index,values] of fields.entries()){
+   const line=node('tr','');line.append(...values.map(value=>node(index?'td':'th',String(value))));table.append(line);
+  }
+  card.append(table);$('draw-standings').append(card);
+ }
+ renderMatches();
+ renderPlayoff();
+}
+let viewerReady;
+function loadViewer(){
+ if(!viewerReady){
+   const style=document.createElement('link');
+   style.rel='stylesheet';style.href='/planner-assets/brackets-viewer.min.css';
+   document.head.append(style);
+   const script=document.createElement('script');
+   script.src='/planner-assets/brackets-viewer.min.js';
+   const loaded=new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;});
+   document.head.append(script);
+   viewerReady=Promise.all([loaded,import('/planner-assets/playoff-view.js')]).then(([,adapter])=>adapter)
+     .catch(error=>{viewerReady=undefined;style.remove();script.remove();throw error;});
+ }
+ return viewerReady;
+}
+async function renderPlayoff(){
+ const current=draw, panel=$('playoff-panel'), bracket=$('playoff-bracket'), message=$('playoff-note');
+ bracket.replaceChildren();
+ panel.hidden=!current?.plan;
+ if(!current?.plan)return;
+ if(!current.plan.matches.some(match=>match.stage!=='pool')){
+   message.textContent=current.plan.champion?'Champion decided by pool standings.':'The bracket appears after pool results are complete.';
+   return;
+ }
+ message.textContent='Loading playoff bracket…';
+ try{
+   const {playoffData}=await loadViewer();
+   if(draw!==current)return;
+   const data=playoffData(current.plan);
+   await window.bracketsViewer.render(data,{selector:'#playoff-bracket',clear:true});
+   message.textContent='Bracket scores show games won. Individual game points are listed below.';
+ }catch(error){
+   if(draw===current)message.textContent='Bracket view is unavailable. Playoff matches and scores are listed below.';
+ }
+}
+function renderMatches(){
+ const target=$('draw-matches'), filter=$('match-filter').value;
+ target.replaceChildren();
+ for(const match of draw?.plan?.matches??[]){
+  if((filter==='played'&&!match.winner)||(filter==='open'&&match.winner)||(filter==='playoff'&&match.stage==='pool'))continue;
+  const label=match.stage==='pool'?'Group '+match.group+' · Round '+match.round:match.stage==='semifinal'?'Semifinal '+match.id.slice(-1):'Final';
+  const card=node('article','','fixture'), body=node('div','');
+  body.append(node('strong',nameOf(match.a)+' vs '+nameOf(match.b)),node('p',label,'muted'));
+  if(match.winner)body.append(node('p',match.games.map(game=>game.join('–')).join(', ')+' · Winner: '+nameOf(match.winner)));
+  card.append(body);
+  if(draw.plan.locked&&!match.winner)action(card,'Enter score',()=>scoreDialog(match));
+  target.append(card);
+ }
+ if(!target.children.length)target.append(node('p','No matches to show.'));
+}
+async function loadDraw(payload){
+ const category=drawCategory.value;
+ try{
+  const response=await api('planner?category='+encodeURIComponent(category),payload);
+  const result=await response.json();
+  if(category===drawCategory.value){draw=result;renderDraw();}
+ }catch(error){drawStatus.textContent=error.message;if(payload)throw error;}
+}
+drawCategory.onchange=()=>{draw=null;$('playoff-panel').hidden=true;$('draw-matches').replaceChildren();$('draw-standings').replaceChildren();loadDraw();};
+$('match-filter').onchange=renderMatches;
+$('shuffle-draw').onclick=()=>draw&&loadDraw({action:'shuffle',revision:draw.revision}).catch(()=>{});
+$('lock-draw').onclick=()=>draw&&confirm('Lock the player groups? You can then enter results.')&&loadDraw({action:'lock',revision:draw.revision}).catch(()=>{});
+function scoreDialog(match){
+ scoringMatch=match.id;
+ $('score-players').textContent=nameOf(match.a)+' (left) vs '+nameOf(match.b)+' (right)';
+ $('score-error').textContent='';
+ const rows=$('score-games');rows.replaceChildren();
+ const pool=match.stage==='pool';
+ for(let index=0;index<(pool?1:3);index++){
+  const row=node('label','Game '+(index+1));
+  for(const side of ['left','right']){
+   const input=node('input','','score-box');input.type='number';input.min=0;input.max=15;
+   input.required=index<(pool?1:2);input.setAttribute('aria-label','Game '+(index+1)+' '+side+' points');
+   row.append(input);
+  }
+  rows.append(row);
+ }
+ $('score-dialog').showModal();
+}
+$('cancel-score').onclick=()=>$('score-dialog').close();
+$('score-form').onsubmit=async event=>{
+ event.preventDefault();
+ const games=[...$('score-games').children].map(row=>[...row.querySelectorAll('input')].map(input=>input.value))
+   .filter(pair=>pair.some(value=>value!=='')).map(pair=>pair.map(value=>value===''?null:Number(value)));
+ try{await loadDraw({action:'score',revision:draw.revision,match:scoringMatch,games});$('score-dialog').close();}
+ catch(error){$('score-error').textContent=error.message;}
+};
+load().catch(()=>{});
+</script></html>

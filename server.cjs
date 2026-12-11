@@ -4,7 +4,7 @@ const {createServer} = require('node:http');
 const {Readable} = require('node:stream');
 const {openStorage} = require('./storage.cjs');
 
-const maxBody = 21 * 1024 * 1024;
+const maxBody = 27 * 1024 * 1024;
 
 async function start() {
   const {default: worker} = await import('./dist/server/index.js');

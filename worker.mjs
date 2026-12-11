@@ -1,3 +1,5 @@
+import { viewerAssets } from './viewer-assets.js';
+import { familyRoutes } from './family.mjs';
 import { page, admin, statusPage } from './pages.js';
 import { images } from './images.js';
 
@@ -256,20 +258,31 @@ async function review(request, env, path) {
 export default {async fetch(request,env) {
   const {pathname} = new URL(request.url);
   try {
+    if(request.method==='GET'&&Object.hasOwn(viewerAssets,pathname)){
+      const type=pathname.endsWith('.css')?'text/css':pathname.endsWith('.txt')?'text/plain':'text/javascript';
+      return new Response(viewerAssets[pathname],{headers:{'Content-Type':type+'; charset=utf-8',
+        'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
+    }
+    if(pathname.startsWith('/api/family/')||pathname.startsWith('/api/organizer/'))return await familyRoutes(request,env,pathname);
     if (request.method === 'GET' && Object.hasOwn(images, pathname)) {
       const bytes = Uint8Array.from(atob(images[pathname]), character => character.charCodeAt(0));
       return new Response(bytes, {headers: {...sensitive, 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=3600'}});
     }
     if (pathname==='/' && request.method==='GET') return html(page.replace('{{OPTIONS}}',options));
-    if (pathname==='/registration-status' && request.method==='GET') return html(statusPage);
+    if (pathname==='/registration-status' && request.method==='GET') return html(statusPage.replace('{{DEMO_MODE}}', env.DEMO_MODE==='1'?'true':'false'));
     if (pathname==='/api/registration-status' && request.method==='POST') return await registrationStatus(request,env);
     if ((pathname==='/admin' || pathname==='/review') && request.method==='GET') return html(admin);
     if (pathname==='/api/checkout' && request.method==='POST') return await checkout(request,env);
     if (pathname==='/api/payments/webhook' && request.method==='POST') return await paymentWebhook(request,env);
     if (pathname==='/api/notifications' && request.method==='GET') return await notificationEvents(request,env);
-    if (pathname==='/api/categories' && request.method==='GET') return await availability(env);
-    if (pathname==='/api/withdraw' && request.method==='POST') return await withdraw(request,env);
-    if (pathname==='/api/register' && request.method==='POST') return await register(request,env);
+    if (pathname==='/api/categories' && request.method==='GET') {
+      const {results}=await env.DB.prepare("SELECT category,COUNT(*) AS count FROM family_entries WHERE state='confirmed' GROUP BY category").all();
+      const counts=await (await availability(env)).json();
+      for(const row of results)counts[row.category]=(counts[row.category]??0)+row.count;
+      return Response.json(counts,{headers:sensitive});
+    }
+    if (pathname==='/api/withdraw' && request.method==='POST') return json('Contact the organizer for registration changes.',410);
+    if (pathname==='/api/register' && request.method==='POST') return json('Use the family registration form.',410);
     if (pathname==='/review/api' || pathname.startsWith('/review/api/')) return await review(request,env,pathname);
     return json('Page unavailable.',404);
   } catch(error) {
