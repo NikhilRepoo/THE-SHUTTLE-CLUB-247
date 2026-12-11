@@ -10,7 +10,7 @@
 <section id="dashboard" hidden>
 <div id="metrics" class="cards"></div>
 <div class="toolbar"><button id="family-tab">Families &amp; payments</button><button id="category-tab" class="secondary">Category roster</button><button id="planner-tab" class="secondary">Tournament planner</button><button id="event-tab" class="secondary">Notifications</button><button id="refresh" class="secondary">Refresh</button><button id="logout" class="secondary">Sign out</button></div>
-<section id="family-view"><h2>Families &amp; payments</h2><div class="toolbar"><label>Find family or player <input id="search" type="search" placeholder="Name, reference or UTR"></label><label>Payment <select id="filter"><option value="">All</option><option value="review">Pending approval</option><option value="paid">Paid</option><option value="unpaid">Awaiting payment</option></select></label></div><div id="families"></div></section>
+<section id="family-view"><h2>Families &amp; payments</h2><p><a href="/legacy-admin">View earlier single-player registrations</a></p><div class="toolbar"><label>Find family or player <input id="search" type="search" placeholder="Name, reference or UTR"></label><label>Payment <select id="filter"><option value="">All</option><option value="review">Pending approval</option><option value="paid">Paid</option><option value="unpaid">Awaiting payment</option></select></label></div><div id="families"></div></section>
 <section id="category-view" hidden><h2>Category roster</h2><div class="toolbar"><label>Category <select id="category"></select></label><button id="export">Download category CSV</button></div><div id="roster"></div></section>
 <section id="planner-view" hidden>
 <h2>Tournament planner</h2>
@@ -22,7 +22,7 @@
 <div class="toolbar"><label>Show matches <select id="match-filter"><option value="">All</option><option value="open">To play</option><option value="played">Played</option><option value="playoff">Semifinals and final</option></select></label></div>
 <div id="draw-matches"></div>
 </section>
-<section id="event-view" hidden><h2>Notification queue</h2><p>Demo previews only. No messages or invitations are sent. Organizer WhatsApp recipient: +91 86684 78580.</p><div id="events"></div></section>
+<section id="event-view" hidden><h2>Notification queue</h2><p>Queued events. Delivery requires a configured notification provider. Organizer WhatsApp recipient: +91 86684 78580.</p><div id="events"></div></section>
 </section></main>
 <dialog id="score-dialog"><form id="score-form"><h2>Record match score</h2><p id="score-players"></p><div id="score-games" class="score-games"></div><p id="score-error" role="status"></p><button>Save result</button> <button id="cancel-score" type="button" class="secondary">Cancel</button></form></dialog>
 <dialog id="proof-dialog"><form method="dialog"><button>Close preview</button></form><div id="proof-preview"></div></dialog>

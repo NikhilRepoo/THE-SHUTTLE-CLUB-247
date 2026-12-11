@@ -1,7 +1,7 @@
 import {readFile,writeFile,copyFile,cp,mkdir} from 'node:fs/promises';
 await mkdir('dist/server',{recursive:true});
-const [page,admin,statusPage]=await Promise.all(['page.html','admin.html','status.html'].map(path=>readFile(path,'utf8')));
-await writeFile('dist/server/pages.js','export const page='+JSON.stringify(page)+';\nexport const admin='+JSON.stringify(admin)+';\nexport const statusPage='+JSON.stringify(statusPage)+';\n');
+const [page,admin,statusPage,legacyAdmin]=await Promise.all(['page.html','admin.html','status.html','legacy-admin.html'].map(path=>readFile(path,'utf8')));
+await writeFile('dist/server/pages.js','export const page='+JSON.stringify(page)+';\nexport const admin='+JSON.stringify(admin)+';\nexport const statusPage='+JSON.stringify(statusPage)+';\nexport const legacyAdmin='+JSON.stringify(legacyAdmin)+';\n');
 await copyFile('worker.mjs','dist/server/index.js');
 await copyFile('family.mjs','dist/server/family.mjs');
 await copyFile('planner.mjs','dist/server/planner.mjs');

@@ -1,6 +1,6 @@
 import { viewerAssets } from './viewer-assets.js';
 import { familyRoutes } from './family.mjs';
-import { page, admin, statusPage } from './pages.js';
+import { page, admin, statusPage, legacyAdmin } from './pages.js';
 import { images } from './images.js';
 
 const ageGroups = [9, 11, 13, 15, 17].map((age,index,ages)=>({
@@ -271,6 +271,7 @@ export default {async fetch(request,env) {
     if (pathname==='/' && request.method==='GET') return html(page.replace('{{OPTIONS}}',options));
     if (pathname==='/registration-status' && request.method==='GET') return html(statusPage.replace('{{DEMO_MODE}}', env.DEMO_MODE==='1'?'true':'false'));
     if (pathname==='/api/registration-status' && request.method==='POST') return await registrationStatus(request,env);
+    if(pathname==='/legacy-admin' && request.method==='GET')return html(legacyAdmin);
     if ((pathname==='/admin' || pathname==='/review') && request.method==='GET') return html(admin);
     if (pathname==='/api/checkout' && request.method==='POST') return await checkout(request,env);
     if (pathname==='/api/payments/webhook' && request.method==='POST') return await paymentWebhook(request,env);

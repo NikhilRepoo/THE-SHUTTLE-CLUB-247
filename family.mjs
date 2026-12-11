@@ -21,26 +21,30 @@ function equal(a,b){
   for(let i=0;i<a.length;i++)mismatch|=a.charCodeAt(i)^b.charCodeAt(i);
   return mismatch===0;
 }
+const organizerEmail=env=>env.ADMIN_EMAIL||'thshuttleclub247@gmail.com';
+const organizerPassword=env=>env.ADMIN_PASSWORD||env.REVIEW_KEY;
 async function authorized(request,env){
+  const password=organizerPassword(env);
   const token=request.headers.get('Cookie')?.match(/(?:^|; )shuttle_demo=([^;]+)/)?.[1];
   const [expiry,signature]=token?.split('.')??[];
-  return env.ADMIN_PASSWORD && /^\d+$/.test(expiry??'') && /^[0-9a-f]{64}$/.test(signature??'') &&
-    Number(expiry)>Date.now() && equal(signature,await digest(env.ADMIN_PASSWORD,expiry));
+  return password && /^\d+$/.test(expiry??'') && /^[0-9a-f]{64}$/.test(signature??'') &&
+    Number(expiry)>Date.now() && equal(signature,await digest(password,expiry));
 }
 const cookie=value=>'shuttle_demo='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict';
 async function login(request,env){
-  if(!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD)return fail('Organizer login has not been configured.',503);
+  const secret=organizerPassword(env);
+  if(!secret)return fail('Organizer login has not been configured.',503);
   const bucket=Math.floor(Date.now()/300000);
   const attempt=await query(env,`INSERT INTO family_login_attempts(bucket,attempts) VALUES(?,1)
     ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts`,bucket).first();
   if(attempt.attempts>24)return fail('Too many attempts. Try again in a few minutes.',429);
   const {email,password}=await request.json();
   if(typeof email!=='string'||typeof password!=='string'||password.length>256||
-    email.trim().toLowerCase()!==env.ADMIN_EMAIL.toLowerCase() ||
-    !equal(await digest(env.ADMIN_PASSWORD,password),await digest(env.ADMIN_PASSWORD,env.ADMIN_PASSWORD)))return fail('Incorrect email or password.',401);
+    email.trim().toLowerCase()!==organizerEmail(env).toLowerCase() ||
+    !equal(await digest(secret,password),await digest(secret,secret)))return fail('Incorrect email or password.',401);
   await query(env,'DELETE FROM family_login_attempts WHERE bucket<=?',bucket).run();
   const expiry=String(Date.now()+8*3600000);
-  return Response.json({ok:true},{headers:{...headers,'Set-Cookie':cookie(expiry+'.'+await digest(env.ADMIN_PASSWORD,expiry))+'; Max-Age=28800'}});
+  return Response.json({ok:true},{headers:{...headers,'Set-Cookie':cookie(expiry+'.'+await digest(secret,expiry))+'; Max-Age=28800'}});
 }
 const validText=(x,max=120)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
 const event=(env,id,kind,category=null)=>query(env,'INSERT OR IGNORE INTO family_events(id,family_id,kind,category) VALUES(?,?,?,?)',id+':'+kind+':'+(category??''),id,kind,category);
@@ -200,7 +204,7 @@ export async function familyRoutes(request,env,path){
         'Confirmed entries are non-refundable (₹0).',item.refund_rupees===0?'Refund on withdrawal: ₹0.':null].filter(Boolean).join('\n');
       return {...item,notification:{subject,emailText:message,whatsAppText:message},
       guardian:data.family.guardian,email:data.family.email,phone:data.family.phone,total:data.family.total,utr:data.family.approved_utr,
-      players:data.players.map(player=>({name:player.name,entries:player.entries})),organizerPhone:'+918668478580',organizerEmail:env.ADMIN_EMAIL??null,
+      players:data.players.map(player=>({name:player.name,entries:player.entries})),organizerPhone:'+918668478580',organizerEmail:organizerEmail(env),
       calendar:{start:'2027-01-10T08:30:00+05:30',end:'2027-01-10T17:00:00+05:30'}
     };}))});
   }

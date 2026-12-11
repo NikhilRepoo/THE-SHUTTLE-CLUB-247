@@ -42,7 +42,19 @@ async function load(){
   payment.hidden=!!(family.paid_at||family.claimed_utr);
   calendar.hidden=!players.some(player=>player.entries.some(entry=>entry.state==='confirmed'));
   calendar.href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'The Shuttle Masters',dates:'20270110T030000Z/20270110T113000Z',ctz:'Asia/Kolkata',location:'Pune',details:'Report at 8:30 AM IST. Matches run 9:00 AM–5:00 PM.'});
- }catch(error){statusText.textContent=error.message;}
+ }catch(error){
+   const previous=await fetch('/api/registration-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}).catch(()=>null);
+   if(!previous?.ok){statusText.textContent=error.message;return;}
+   const old=await previous.json();
+   statusText.textContent=old.status==='verified'?'Earlier registration: payment verified.':old.status==='rejected'?'Earlier registration: contact the organizer.':'Earlier registration: payment pending.';
+   summary.replaceChildren(line('p','Registration reference: '+id));
+   if(old.entries?.length){
+     const list=document.createElement('ul');
+     for(const item of old.entries)list.append(line('li',item.category+' · ₹'+item.fee_paise/100+' · '+item.state));
+     summary.append(list);
+   }
+   if(old.calendar){calendar.href=old.calendar;calendar.hidden=false;}
+ }
 }
 document.querySelector('#demo-note').hidden=!demo;
 const payApp=document.querySelector('#pay-app');
